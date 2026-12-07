@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Manuscripts and book drafts stay out of git (see CLAUDE.md)
+documents/

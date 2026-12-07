@@ -1,0 +1,80 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+E2D_RL: tools to better understand the ecology, evolution, and development of behaviour in reinforcement learning agents.
+
+The main project is a code base that allows users to add an RL algorithm (e.g., PPO, TD-MPC2) and select from E2D-RL environments to then run simulated evolution to shape the development new generations of RL agents. 
+
+## Documentation
+
+A manuscript describing the E2D_RL approach is available in /documents/RL_eco_evo_devo_Nov20_2026.docx. This manuscript can be used to get the requirments of an E2D_RL approach. On macOS it can be read as text with `textutil -convert txt -stdout documents/RL_eco_evo_devo_Nov20_2026.docx`.
+
+A more general document of the main interests that this project serves is available in the book: /documents/The_animal_in_AI_Nov11_2026.docx
+
+Documents should not be added to git.
+
+## Guard rails
+
+Any assumptions that touch on the ecological or biological validity of an animal learning in an environment should be checked with me.
+
+## Design constraints for any E2D environment
+
+The manuscript defines what counts as an Eco-Evo-Devo RL environment. The framework and every environment should respect these rules:
+
+- **Ecological plausibility:** the environment mimics a known animal's ecology. Avoid shared/centralized policies, rewards, or experience across individuals. Each agent learns independently.
+- **Environment-driven selection:** reproduction probability comes from in-lifetime behaviour and outcomes.
+- **Darwinian, not Lamarckian, inheritance:** learned weights and experience must never pass to offspring. Only the inherited encoding (genome) is passed on, plus explicitly modelled extra-genetic channels if added (epigenetics, social learning, niche construction).
+- **Indirect encoding:** parents pass a compact genome that a developmental program uses to *grow* the network. This creates the genome bottleneck. Do not copy network parameters directly.
+- **Inherited reward function:** no hand-coded rewards. The reward function is itself grown from the genome and takes observations and actions as inputs.
+- **Grown networks with environmental feedback:** the neural substrate grows during early life, and agent–environment interaction (e.g. learning gradients) can influence growth.
+
+## Current experiment: nest building (niche construction)
+
+This extends the manuscript's ant experiment below and is the active design. The full plan lives outside the repo, so this is the summary.
+- **World:** "NestWorld", side-on 2D physics with gravity, built on Jax2D. An agent forages, then lays an egg. Egg survival (`e2d_rl/envs/egg_model.py`) is a selection signal only, never a reward.
+- **Egg model:** `p_survive = (1 − p_pred)·p_thermal·p_stable`, anchored in the piping plover trade-off. Lighter material keeps the egg cooler but is less cryptic, so the best material is of intermediate lightness. `tests/test_egg_model.py` checks this.
+- **Nest ladder:** L0 site choice → L1 scrape (dig) → L2 pebble rim (push/carry) → L3 sticks → L4 mud → L5 composite. The paper's scope is L0–L2.
+- **Development:** a GRN-style recurrent network, not a tNDP. Each neuron cell has a gene-expression vector updated by one shared inherited regulatory matrix. Weights are `g_iᵀ B g_j`. A survival gene masks neurons. Morphogens split cells into actor, critic and reward-function tissues.
+- **Stack:** JAX throughout. Each agent learns with its own parameters, and the population is a `vmap` axis. Network size varies through masks over a fixed maximum cell count, because JAX needs static shapes.
+- **Jax2D facts (checked):** shapes and joints are preallocated slots with `active` flags.
+  - Grasping: add a fixed joint at runtime.
+  - Release: set the joint's `active` to false, then recompute `collision_matrix` with `calculate_collision_matrix`.
+  - Digging: deactivate static ground blocks.
+  - Step cost grows roughly with the square of the number of shape slots, so 100 agents cannot share one world.
+- **Open decision:** one world per agent versus small groups per world. Decide from `benchmarks/jax2d_scaling.py` run on the GPU workstation. Until then, keep env code agnostic to layout.
+
+## Original manuscript experiment ("running insects")
+
+- MuJoCo Ant with food pellets placed randomly on a 30×30 landscape. Each individual's body dimensions are the parent's plus noise. The **body-noise magnitude is the main independent variable**: it sets how predictable the environment is.
+- Selection: reproduction probability scales with food collected over the lifetime. At three random times per generation, relative predation risk is tied to the max speed reached so far.
+- Development: a transformer-based neural developmental program (tNDP; alternatives considered are L-NCA and L-GRN) grows the PPO actor/critic and the reward function over the first part of life, using gradient feedback. Inputs are a 64×64 visual observation, proprioception (relative body positions, angular momenta), and the previous action.
+- Evolution: 100 ants per generation for 100 generations. Survivors are paired. Genome: per-gene crossover, mutation probability 0.1 plus noise. Body dimensions: per-dimension crossover, mutation probability 0.5 plus noise.
+- Sweep: 1000 runs across body-mutation magnitudes. Log food and distance per step within each lifetime, not just totals, because prepared learning is measured as how quickly early-life performance improves.
+- Keep the best ant from each run. Then probe the value and reward functions with fixed visual and proprioceptive inputs to test whether they converge across runs.
+
+## Observability
+
+Code additions and changes should be done in way that explains what is being added and why. Writing code should prioritize readability, unless it severly affects runtime speed.
+
+## Testing
+
+Test cases should be added to ensure that the code functions as intended
+
+
+## Commands
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"   # setup (Python 3.11)
+.venv/bin/python -m pytest                                    # all tests
+.venv/bin/python -m pytest tests/test_egg_model.py::test_plover_tradeoff_gives_intermediate_best_lightness  # one test
+.venv/bin/python benchmarks/jax2d_scaling.py                  # physics speed vs scene size
+```
+
+Jax2D imports `chex` without declaring it as a dependency, so `pyproject.toml` lists it explicitly. On Apple Silicon, JAX runs on the CPU, so benchmark speeds there are not representative of the GPU workstation.
+
+## Current state
+
+Implemented: the egg-survival model and its tests, and the Jax2D scaling benchmark. Planned layout: `e2d_rl/{envs/nestworld, bodies, development/grn.py, learners/pop_ppo.py, evolution, analysis, experiments}`. Next milestones: the NestWorld L0–L2 environment with a learnability check using a temporary hand-coded reward, then the throughput benchmark, then GRN development.

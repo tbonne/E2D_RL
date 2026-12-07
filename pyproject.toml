@@ -1,0 +1,25 @@
+[project]
+name = "e2d_rl"
+version = "0.1.0"
+description = "Tools to study the ecology, evolution, and development of behaviour in RL agents."
+requires-python = ">=3.11"
+dependencies = [
+    "jax>=0.10",
+    "jax2d>=1.0.2",
+    "chex>=0.1.92",  # required by jax2d but not declared by it
+    "flax>=0.12",
+    "optax>=0.2.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["e2d_rl*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
