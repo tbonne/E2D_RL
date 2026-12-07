@@ -224,3 +224,7 @@ __marimo__/
 
 # Manuscripts and book drafts stay out of git (see CLAUDE.md)
 documents/
+
+# Review videos made by the renderer (block 009) stay out of git
+videos/
+*.gif

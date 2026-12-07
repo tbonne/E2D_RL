@@ -12,7 +12,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9"]
+viz = ["pillow>=10"]  # renderer for review videos (block 009); not needed for training
+dev = ["pytest>=9", "pillow>=10"]
 
 [build-system]
 requires = ["setuptools>=68"]

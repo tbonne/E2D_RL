@@ -18,6 +18,7 @@ Goal: a single-agent side-on world where an agent can choose a site (L0), dig a 
 | # | Block (draft) | Status | Notes |
 |---|---|---|---|
 | 001 | World scaffold: Jax2D scene with gravity, ground and env `reset`/`step` | accepted | Must not assume a world layout (D-006 is open) |
+| 009 | Renderer: draw a NestWorld state, and save a run of states as a video (GIF) | accepted | Build next, before 002 (numbered 009 so references to later blocks stay valid). A review tool, not part of the env: reads `NestWorldState`, never changes it, and isn't used in training. Pure JAX isn't needed. Adds a plotting dependency (Pillow or matplotlib) to the `dev` extras only. From then on, each block's walkthrough includes a short video (see `README.md`). Prototype: the one-off GIF for block 001 |
 | 002 | Agent body and action space | todo | Body shape is a biological choice, so it needs an assumption entry |
 | 003 | Diggable ground (L1): ground made of static blocks that digging deactivates | todo | Jax2D fact: deactivating static blocks. The world is ~30 body lengths wide (A-009), so use fine blocks only where digging can happen; keep the rest a few large polygons (cost grows with the square of the slot count) |
 | 004 | Pebbles, push and carry (L2): grasp by adding a fixed joint, release by deactivating it | todo | Recompute `collision_matrix` on release |

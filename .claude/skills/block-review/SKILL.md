@@ -12,6 +12,7 @@ Write the walkthrough for block $ARGUMENTS. Use the walkthrough in `docs/dev/blo
    - **Reading order:** the files and functions in the order the lead should read them, with one to three sentences on what each does.
    - **Key lines:** the few lines that carry the main idea, or that are easy to get wrong (static vs traced JAX arguments, masks, PRNG handling, and so on).
    - **See it run:** a small runnable snippet or the relevant test output, so the lead can poke at it.
+   - **Video:** if the block changes what happens in the world (bodies, digging, pebbles, food and so on), use the renderer (roadmap block 009, once it is built) to save a short video of a demo scene. Save it in `videos/` (ignored by git), give its full path, and say what the lead should look for in it.
    - **How the tests show it works:** a table of test → behaviour checked.
    - **E2D rules check:** for each rule this block touches, say how it is respected: independent learning, selection driven by the environment, Darwinian inheritance, indirect encoding, inherited reward, grown networks.
    - **Differences from the brief:** anything that changed, and why.
