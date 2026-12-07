@@ -18,4 +18,4 @@ Write the walkthrough for block $ARGUMENTS. Use the walkthrough in `docs/dev/blo
    - **Differences from the brief:** anything that changed, and why.
    - **Open questions:** for the lead.
 3. Set the block's status to `built` in `docs/dev/ROADMAP.md`.
-4. Reply with a short summary and the open questions. Don't commit: the lead accepts the block first. Once they accept it, commit the block's code, tests and docs as one commit whose message names the block file, and set the status to `accepted`.
+4. Reply with a short summary and the open questions. Don't commit. The lead accepts the block by typing `/block-commit NNN`, which commits and pushes it; suggest that as the next step.

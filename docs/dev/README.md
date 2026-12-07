@@ -10,7 +10,7 @@ The code is built in small **blocks**. A block is one concept, about 50–150 li
 | 2. Approve the brief | You | (edit the file or reply) | Status in `ROADMAP.md` becomes `planned` |
 | 3. Build | Claude | `/block-build NNN` | Code and tests for what the brief describes, and nothing more. `pytest` passes. |
 | 4. Walk through | Claude | `/block-review NNN` | Walkthrough section filled in, with a short video of the block in action when it changes what happens in the world. Status becomes `built`. |
-| 5. Accept | You | (say so) | One commit for the block. Status becomes `accepted`. |
+| 5. Accept | You, then Claude | `/block-commit NNN` | Typing the command is your acceptance. Tests are run again, the status becomes `accepted`, the block goes in as one commit, and the milestone branch is pushed to GitHub. When a milestone's last block is accepted, a pull request into `main` is opened (you merge it). |
 
 At any point: `/decision <what was decided>` records a decision in `DECISIONS.md`, or your ruling on an assumption in `ASSUMPTIONS.md`.
 
@@ -25,4 +25,4 @@ At any point: `/decision <what was decided>` records a decision in `DECISIONS.md
 
 - No code is written for a block until its brief is approved.
 - A block never grows beyond its brief. Extra work found along the way goes into `ROADMAP.md` as a new block.
-- Nothing is committed without the project lead's say-so. Each milestone gets its own branch, and each block gets one commit.
+- Nothing is committed without the project lead's say-so, given by typing `/block-commit`. Each milestone gets its own branch (`m1-nestworld`, `m2-...`), each block gets one commit, and nothing is committed straight to `main`.
