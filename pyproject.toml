@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Tools to study the ecology, evolution, and development of behaviour in RL agents."
 requires-python = ">=3.11"
 dependencies = [
-    "jax>=0.10",
+    "jax>=0.10,<0.12",  # jax 0.12 removed 2D jnp.cross, which jax2d uses
     "jax2d>=1.0.2",
     "chex>=0.1.92",  # required by jax2d but not declared by it
     "flax>=0.12",

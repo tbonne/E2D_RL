@@ -1,0 +1,65 @@
+# Ecological and biological assumptions
+
+Every assumption about the ecological or biological validity of the agents or their world is listed here. Claude may **propose** entries. Only the project lead can mark one `approved` or `rejected`, and only by saying so explicitly.
+
+Status values: `proposed` · `approved` · `rejected` · `superseded`
+
+---
+
+### A-001: Nest-material lightness trade-off (piping plover)
+- **Status:** proposed
+- **Assumption:** lighter nest material keeps the egg cooler by reflecting sunlight. But material that contrasts with the substrate makes the nest easier for predators to find. So the best material is of intermediate lightness.
+- **Source:** Mayer et al. 2009, *Oecologia* 159:893.
+- **In code:** `e2d_rl/envs/egg_model.py`, in `predation_probability` and `egg_temperature_trajectory`. The test is `test_plover_tradeoff_gives_intermediate_best_lightness`.
+
+### A-002: Survival factorises as predation × thermal × stability
+- **Status:** proposed
+- **Assumption:** `p_survive = (1 − p_pred)·p_thermal·p_stable`, with the three causes of failure treated as independent.
+- **In code:** `egg_survival`.
+
+### A-003: Predation parameters
+- **Status:** proposed
+- **Assumption:** the default values in `EggModelParams`:
+  - `base_detection` 0.6
+  - `baseline_visibility` 0.3, for cues other than colour
+  - `egg_contrast_weight` 0.6
+  - `nest_contrast_weight` 1.0
+  - `egg_lightness` 0.8
+  - `enclosure_protection` 0.7
+
+  Enclosure reduces both how visible the egg is and the chance it is taken once the nest is found.
+- **Source:** chosen to produce the A-001 trade-off. Not fitted to data.
+- **In code:** `EggModelParams` and `predation_probability`.
+
+### A-004: Thermal tolerance and damage
+- **Status:** proposed
+- **Assumption:** the egg is safe between 10 and 40 °C. Survival falls as `exp(−0.02 × degree-hours outside that range)`.
+- **Source:** placeholder values. Not fitted to data.
+- **In code:** `EggModelParams` and `thermal_survival`.
+
+### A-005: Climate and the egg's thermal response
+- **Status:** proposed
+- **Assumption:**
+  - Daily air temperature cycle with a mean of 28 °C and an amplitude of ±10 °C, coolest at dawn.
+  - Weather noise of 2 °C that persists for about 6 hours.
+  - Peak solar heating of 14 °C.
+  - The egg temperature lags toward its target with a time constant of 1 hour, which insulation lengthens by up to 5×.
+  - Enclosure works as shade.
+  - Incubation lasts 72 hours.
+- **Source:** set up as a hot climate so that A-001 matters. Not fitted to data.
+- **In code:** `ambient_temperature`, `solar_intensity`, `egg_temperature_trajectory` and the defaults of `egg_survival`.
+
+### A-006: Enclosure measured by raycasts
+- **Status:** approved
+- **Assumption:** the fraction of directions from the egg that are blocked by material within a set distance stands in for how hard it is for a predator to get in.
+- **In code:** `enclosure_from_rays`.
+
+### A-007: Stability is neutral at L0–L2
+- **Status:** approved
+- **Assumption:** scrapes and pebble rims have no structure that can collapse, so `p_stable = 1`.
+- **In code:** `stability_survival`.
+
+### A-008: A temporary hand-coded reward is acceptable for the M1 learnability check
+- **Status:** approved
+- **Assumption:** checking that NestWorld is learnable with a hand-coded reward doesn't conflict with the "inherited reward function" design rule. The reward is used only in M1 testing, kept in a separate module, and never used in evolution runs.
+- **In code:** block 008 (not yet built).

@@ -10,15 +10,20 @@ The main project is a code base that allows users to add an RL algorithm (e.g., 
 
 ## Documentation
 
-A manuscript describing the E2D_RL approach is available in /documents/RL_eco_evo_devo_Nov20_2026.docx. This manuscript can be used to get the requirments of an E2D_RL approach. On macOS it can be read as text with `textutil -convert txt -stdout documents/RL_eco_evo_devo_Nov20_2026.docx`.
+A manuscript describing the E2D_RL approach is available in documents/RL_eco_evo_devo_Nov20_2026.docx (relative to the repo root). This manuscript can be used to get the requirements of an E2D_RL approach. Read it as text with `textutil -convert txt -stdout <file>` on macOS or `pandoc -t plain <file>` on Linux. The `documents/` folder is gitignored, so it may be missing on a fresh clone or another machine; if so, ask for it rather than guessing its contents.
 
-A more general document of the main interests that this project serves is available in the book: /documents/The_animal_in_AI_Nov11_2026.docx
+A more general document of the main interests that this project serves is available in the book: documents/The_animal_in_AI_Nov11_2026.docx
 
 Documents should not be added to git.
 
 ## Guard rails
 
 Any assumptions that touch on the ecological or biological validity of an animal learning in an environment should be checked with me.
+Record each one in `docs/dev/ASSUMPTIONS.md` as `proposed`; only I mark them approved.
+
+## How we work: small blocks
+
+Code is built in blocks of one concept each (about 50–150 lines plus tests), following the loop in `docs/dev/README.md`: brief → my approval → build → walkthrough → my acceptance → one commit. The slash commands `/block-plan`, `/block-build`, `/block-review` and `/decision` carry out the steps. Do not write code for a block whose brief I haven't approved. Do not grow a block beyond its brief; add extra work to `docs/dev/ROADMAP.md` instead. Do not commit until I accept. Design decisions go in `docs/dev/DECISIONS.md`.
 
 ## Design constraints for any E2D environment
 
@@ -35,6 +40,7 @@ The manuscript defines what counts as an Eco-Evo-Devo RL environment. The framew
 
 This extends the manuscript's ant experiment below and is the active design. The full plan lives outside the repo, so this is the summary.
 - **World:** "NestWorld", side-on 2D physics with gravity, built on Jax2D. An agent forages, then lays an egg. Egg survival (`e2d_rl/envs/egg_model.py`) is a selection signal only, never a reward.
+- **Egg model / env boundary:** the egg model contains no physics. The environment reduces a nest to a few summary numbers (`enclosure` via `enclosure_from_rays`, `cover`, `material_lightness`, `insulation`, plus enclosure before/after for stability), and `egg_survival` maps them to a probability. Parameters live in the `EggModelParams` chex dataclass. Keep it pure JAX so it stays `jit`/`vmap`-able across the population (a test checks this). `incubation_hours` and `dt_hours` set the scan length via Python `int()`, so they must stay static Python floats (never traced or vmapped); likewise `enclosure_after_shake=None` is a Python-level branch.
 - **Egg model:** `p_survive = (1 − p_pred)·p_thermal·p_stable`, anchored in the piping plover trade-off. Lighter material keeps the egg cooler but is less cryptic, so the best material is of intermediate lightness. `tests/test_egg_model.py` checks this.
 - **Nest ladder:** L0 site choice → L1 scrape (dig) → L2 pebble rim (push/carry) → L3 sticks → L4 mud → L5 composite. The paper's scope is L0–L2.
 - **Development:** a GRN-style recurrent network, not a tNDP. Each neuron cell has a gene-expression vector updated by one shared inherited regulatory matrix. Weights are `g_iᵀ B g_j`. A survival gene masks neurons. Morphogens split cells into actor, critic and reward-function tissues.
@@ -57,7 +63,7 @@ This extends the manuscript's ant experiment below and is the active design. The
 
 ## Observability
 
-Code additions and changes should be done in way that explains what is being added and why. Writing code should prioritize readability, unless it severly affects runtime speed.
+Code additions and changes should be done in way that explains what is being added and why. Writing code should prioritize readability, unless it severely affects runtime speed.
 
 ## Testing
 
@@ -73,8 +79,8 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"   # setup (Python 3.1
 .venv/bin/python benchmarks/jax2d_scaling.py                  # physics speed vs scene size
 ```
 
-Jax2D imports `chex` without declaring it as a dependency, so `pyproject.toml` lists it explicitly. On Apple Silicon, JAX runs on the CPU, so benchmark speeds there are not representative of the GPU workstation.
+Jax2D imports `chex` without declaring it as a dependency, so `pyproject.toml` lists it explicitly. JAX is pinned `<0.12` because 0.12 removed 2D `jnp.cross`, which Jax2D uses; don't lift the pin without checking Jax2D. On Apple Silicon, JAX runs on the CPU, so benchmark speeds there are not representative of the GPU workstation. The plain `jax` dependency is CPU-only; on an NVIDIA machine install the CUDA build too (e.g. `.venv/bin/pip install -U "jax[cuda12]"`) and confirm with `python -c "import jax; print(jax.default_backend())"`. The benchmark prints the backend it ran on.
 
 ## Current state
 
-Implemented: the egg-survival model and its tests, and the Jax2D scaling benchmark. Planned layout: `e2d_rl/{envs/nestworld, bodies, development/grn.py, learners/pop_ppo.py, evolution, analysis, experiments}`. Next milestones: the NestWorld L0–L2 environment with a learnability check using a temporary hand-coded reward, then the throughput benchmark, then GRN development.
+Project status and the next blocks live in `docs/dev/ROADMAP.md`; keep that file, not this one, up to date. Planned layout: `e2d_rl/{envs/nestworld, bodies, development/grn.py, learners/pop_ppo.py, evolution, analysis, experiments}`.
