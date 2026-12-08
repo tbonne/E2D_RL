@@ -18,7 +18,7 @@ import jax.numpy as jnp
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .world import NUM_WORLD_POLYGONS, WALL_THICKNESS, ForagerWorldConfig, ForagerWorldState
+from .world import NUM_ACTIONS, NUM_WORLD_POLYGONS, WALL_THICKNESS, ForagerWorldConfig, ForagerWorldState
 
 BACKGROUND = (238, 244, 250)
 GRID = (214, 224, 234)
@@ -116,12 +116,13 @@ def save_gif(states, config: ForagerWorldConfig, path, **frame_kwargs) -> Path:
 
 
 def _demo(path: str, n_steps: int = 120) -> Path:
-    """The block-001 scene: a dropped ball, balls thrown at both walls and upward, a spinning box."""
+    """The block-001 scene (a dropped ball, balls thrown at both walls and upward, a spinning box),
+    now with the agent's body standing in it (block 002), holding its neutral posture."""
     from jax2d.scene import add_circle_to_scene, add_rectangle_to_scene
 
     from .world import make_engine, reset, step
 
-    config = ForagerWorldConfig()
+    config = ForagerWorldConfig(num_polygons=ForagerWorldConfig().num_polygons + 1)  # + the box
     static, engine = config.static_sim_params(), make_engine(config)
     state, _ = reset(jax.random.PRNGKey(0), config)
     sim = state.sim
@@ -129,7 +130,7 @@ def _demo(path: str, n_steps: int = 120) -> Path:
         sim, _ = add_circle_to_scene(sim, static, jnp.array(pos, float), 0.5, velocity=jnp.array(vel, float))
     sim, _ = add_rectangle_to_scene(sim, static, jnp.array([12.0, 6.0]), jnp.ones(2), angular_velocity=4.0)
     state = state.replace(sim=sim)
-    action = jnp.zeros(config.num_joints + config.num_thrusters)
+    action = jnp.zeros(NUM_ACTIONS)
 
     def body(st, _):
         st, _, _, _ = step(st, action, engine, config)

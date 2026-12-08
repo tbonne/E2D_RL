@@ -1,4 +1,4 @@
-"""Tests for the ForagerWorld renderer (block 009)."""
+"""Tests for the ForagerWorld renderer (block 009; updated in block 002, whose worlds always hold a body)."""
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -6,10 +6,9 @@ import pytest
 from jax2d.scene import add_circle_to_scene
 from PIL import Image
 
-from e2d_rl.envs.foragerworld import ForagerWorldConfig, make_engine, reset, step
+from e2d_rl.envs.foragerworld import NUM_ACTIONS, ForagerWorldConfig, make_engine, reset, step
 from e2d_rl.envs.foragerworld.render import (
     BACKGROUND,
-    PALETTE,
     SOIL,
     render_frame,
     save_gif,
@@ -63,13 +62,17 @@ def test_circle_is_drawn_at_its_position(empty_world):
     probe = (position[0] - 0.25, position[1])
     assert pixel(render_frame(empty_world, CONFIG), *probe) == BACKGROUND
     image = render_frame(with_circle(empty_world, position), CONFIG)
-    assert pixel(image, *probe) == shape_colour(CONFIG.num_polygons + 0)
+    # Circle slot 0 is the agent's head, so the test circle goes in slot 1.
+    assert pixel(image, *probe) == shape_colour(CONFIG.num_polygons + 1)
 
 
 def test_inactive_slots_are_not_drawn(empty_world):
-    # Inactive slots hold zeros or stale positions; none of them may show up.
-    colours = set(map(tuple, render_frame(empty_world, CONFIG).reshape(-1, 3).tolist()))
-    assert colours.isdisjoint(PALETTE)
+    # Inactive slots hold zeros or stale positions; none of them may show up. Put a stale
+    # position in an inactive circle slot, in open air, and check nothing is drawn there.
+    stale = empty_world.sim.circle.replace(position=empty_world.sim.circle.position.at[2].set(jnp.array([12.3, 6.0])))
+    state = empty_world.replace(sim=empty_world.sim.replace(circle=stale))
+    assert not bool(state.sim.circle.active[2])
+    assert pixel(render_frame(state, CONFIG), 12.3 - 0.25, 6.0) == BACKGROUND
 
 
 def test_render_does_not_change_state(empty_world):
@@ -84,7 +87,7 @@ def test_render_does_not_change_state(empty_world):
 def rollout(empty_world):
     """A 5-step `lax.scan` rollout with a falling ball: one state with a leading time axis."""
     engine = make_engine(CONFIG)
-    action = jnp.zeros(CONFIG.num_joints + CONFIG.num_thrusters)
+    action = jnp.zeros(NUM_ACTIONS)
 
     def body(state, _):
         state, _, _, _ = step(state, action, engine, CONFIG)

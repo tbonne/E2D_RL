@@ -1,7 +1,8 @@
 """ForagerWorld scaffold: a side-on Jax2D world with gravity, flat ground and side walls.
 
-This is the base every later ForagerWorld block builds on (block 001). It holds no agent,
-food, observations or reward yet; it only defines the world state and how to advance it.
+This is the base every later ForagerWorld block builds on (block 001). Block 002 adds one
+agent: a shorebird-like biped (`e2d_rl/bodies/biped.py`) placed at reset and driven by the
+agent's action in `step`. No food, observations or reward yet.
 
 Design rules this module keeps (see CLAUDE.md and docs/dev/blocks/001-world-scaffold.md):
 - One call works on ONE world. A population is a `jax.vmap` over worlds, so nothing is
@@ -24,6 +25,9 @@ from jax2d.engine import PhysicsEngine, create_empty_sim
 from jax2d.scene import add_rectangle_to_scene
 from jax2d.sim_state import SimParams, SimState, StaticSimParams
 
+from e2d_rl.bodies import biped
+from e2d_rl.bodies.biped import NUM_ACTIONS, BodyParams
+
 # Polygon slots taken by the world itself. `reset` fills them in this order, so later blocks
 # (body, pebbles, diggable ground) know which slots are free: everything from
 # NUM_WORLD_POLYGONS upwards.
@@ -35,16 +39,21 @@ NUM_WORLD_POLYGONS = 3
 # Wall thickness only has to stop bodies tunnelling through; it has no biological meaning.
 WALL_THICKNESS = 1.0
 
+# The agent's body takes the polygon slots right after the world's, the first circle slot (its
+# head) and the first joint slots. Computed once in Python, so it is static under `jit`.
+BODY_LAYOUT = biped.make_layout(first_polygon=NUM_WORLD_POLYGONS, first_circle=0, first_joint=0)
+
 
 @dataclass(frozen=True)
 class ForagerWorldConfig:
     """Static settings of one world. Frozen and hashable, so it can be a static `jit` argument."""
 
     # Slot counts: fixed array sizes, because Jax2D (and JAX) need static shapes.
-    num_polygons: int = 4
-    num_circles: int = 4
-    num_joints: int = 1
-    num_thrusters: int = 1
+    # Defaults fit the world plus one body; the spare circles are for tests and demos.
+    num_polygons: int = NUM_WORLD_POLYGONS + biped.NUM_POLYGONS
+    num_circles: int = biped.NUM_CIRCLES + 4
+    num_joints: int = biped.NUM_JOINTS
+    num_thrusters: int = 1  # unused; Jax2D needs at least one slot
 
     world_width: float = 30.0  # A-009: wide enough that the agent must travel to forage (A-011)
     ground_height: float = 2.0  # depth of ground below the surface; block 003 digs into it
@@ -78,11 +87,13 @@ class ForagerWorldState:
     sim: SimState  # the Jax2D physics state
     t: jnp.ndarray  # int32 scalar: env steps taken this lifetime
     key: jnp.ndarray  # PRNG key, kept for later blocks that randomise the world
+    body: BodyParams  # this individual's body dimensions and motor settings (a future heritable trait)
 
 
 def make_engine(config: ForagerWorldConfig) -> PhysicsEngine:
     """Build the Jax2D engine once, outside `jit` (it precomputes collision-pair tables)."""
-    assert config.num_polygons >= NUM_WORLD_POLYGONS, "need slots for ground and two walls"
+    assert config.num_polygons >= NUM_WORLD_POLYGONS + biped.NUM_POLYGONS, "need slots for world + body"
+    assert config.num_circles >= biped.NUM_CIRCLES and config.num_joints >= biped.NUM_JOINTS
     return PhysicsEngine(config.static_sim_params())
 
 
@@ -91,8 +102,10 @@ def observe(state: ForagerWorldState, config: ForagerWorldConfig) -> jnp.ndarray
     return jnp.zeros((0,), dtype=jnp.float32)
 
 
-def reset(key: jnp.ndarray, config: ForagerWorldConfig) -> tuple[ForagerWorldState, jnp.ndarray]:
-    """An empty world: ground and two walls, every other slot inactive."""
+def reset(
+    key: jnp.ndarray, config: ForagerWorldConfig, params: BodyParams = BodyParams()
+) -> tuple[ForagerWorldState, jnp.ndarray]:
+    """Ground, two walls and one agent body standing at a random place; other slots inactive."""
     static = config.static_sim_params()
     # Start from Jax2D's empty scene for correctly sized slots, but build our own floor and
     # walls: Jax2D's are tied to a fixed scene size and include a ceiling, which we don't want.
@@ -112,7 +125,16 @@ def reset(key: jnp.ndarray, config: ForagerWorldConfig) -> tuple[ForagerWorldSta
     for centre, size in pieces:
         sim, _ = add_rectangle_to_scene(sim, static, jnp.array(centre), jnp.array(size), fixated=True)
 
-    state = ForagerWorldState(sim=sim, t=jnp.int32(0), key=key)
+    # A-014: each lifetime starts at a random place, with no natal site. The torso centre is kept
+    # 1 body length plus a torso length from each wall, so the whole body (head included) is at
+    # least 1 body length clear. A split key keeps fresh randomness for later blocks.
+    params = jax.tree.map(lambda v: jnp.asarray(v, jnp.float32), params)  # same leaf types every call
+    key, spawn_key = jax.random.split(key)
+    margin = 1.0 + params.torso_length
+    x = jax.random.uniform(spawn_key, minval=margin, maxval=w - margin)
+    sim = biped.add_body(sim, static, BODY_LAYOUT, params, x)
+
+    state = ForagerWorldState(sim=sim, t=jnp.int32(0), key=key, body=params)
     return state, observe(state, config)
 
 
@@ -121,13 +143,17 @@ def step(
 ) -> tuple[ForagerWorldState, jnp.ndarray, jnp.ndarray, dict]:
     """Advance one env step. Returns (state, obs, done, info) and deliberately no reward.
 
-    `action` is the raw Jax2D control vector, shape (num_joints + num_thrusters,). It is held
-    for `physics_substeps` physics steps (action repeat, A-010).
+    `action` is the agent's (NUM_ACTIONS,) vector in [-1, 1], one target angle per body joint
+    (A-013). It is held for `physics_substeps` physics steps (action repeat, A-010).
     """
     params = config.sim_params()
+    num_controls = config.num_joints + config.num_thrusters
 
     def physics_step(sim, _):
-        sim, _ = engine.step(sim, params, action)
+        # The posture controller is recomputed at every physics step, so the motors react to the
+        # joint angles as they change; only the agent's choice of targets is held (A-010).
+        controls = biped.to_controls(action, sim, BODY_LAYOUT, state.body, num_controls)
+        sim, _ = engine.step(sim, params, controls)
         return sim, None
 
     sim, _ = jax.lax.scan(physics_step, state.sim, None, length=config.physics_substeps)

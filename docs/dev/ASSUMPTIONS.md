@@ -69,6 +69,7 @@ Status values: `proposed` · `approved` · `rejected` · `superseded`
 - **Status:** approved (2026-12-07)
 - **Assumption:** the side-on world is a flat strip of ground of fixed width, bounded by side walls (walls accepted by the lead), with gravity of 9.81 units/s² downward. One world unit is meant to be about one agent body length (to be fixed in block 002). The world is wide enough (default 30 units) that food near the nest runs out and the agent must travel to forage (see A-011).
 - **Source:** design choice for M1, following the lead's guidance that the agent must leave the nest area to find food. Not based on data about real foraging ranges.
+- **Note (2026-12-07, lead's choice in block 002):** with one unit ≈ one plover body length (~0.18 m), real gravity would be ~54 units/s². Keeping 9.81 means the agent moves like a ~1 m animal, about 2.4× slower than a real plover. Accepted for M1; revisit if timing matters (e.g. predation tied to speed).
 - **In code:** `ForagerWorldConfig` and `reset` in `e2d_rl/envs/foragerworld/world.py` (block 001, not yet built).
 
 ### A-010: Agents make decisions at a fixed rate of 15 per simulated second
@@ -82,3 +83,29 @@ Status values: `proposed` · `approved` · `rejected` · `superseded`
 - **Assumption:** For environments where a nest is built, food is relatively easy to find. Feeding depletes it locally, so once the food near the nest is gone, getting more means travelling away from the nest. Foraging and nest building therefore compete for the agent's time and position. During M1 testing, eating food is rewarded by the temporary hand-coded reward (A-008).
 - **Source:** the lead's guidance (2026-12-07). The depletion rate and whether food regrows within a lifetime are still open, for block 007.
 - **In code:** world width in block 001; food placement and depletion in block 007 (not yet built).
+
+### A-012: The agent is a side-on, shorebird-like biped
+- **Status:** approved (2026-12-07)
+- **Assumption:** the agent's body is a torso about 1 body length long and 0.4 high, a head (circle) on a short neck, and two legs of two segments (thigh and shank, about 0.6 body lengths in total), each ending in a flat foot fixed to the shank (no ankle motor). It has five motorised joints with joint limits (neck, two hips, two knees) and uniform density. No wings. The feet give a support base, so the body can stand without active balance. Body dimensions are values that could later be inherited and mutated, as in the manuscript's ant experiment. This assumption can be relaxed if the physics of the environment requires modifications to function properly and meet other assumptions.
+- **Source:** loosely inspired by plover proportions; not measured.
+- **In code:** `BodyParams` and `add_body` in `e2d_rl/bodies/biped.py` (block 002).
+
+### A-013: The agent controls its body by setting target joint angles
+- **Status:** approved (2026-12-07)
+- **Assumption:** each action value sets a target angle for one joint, within that joint's range, and a proportional controller with limited motor power drives the joint toward it. A zero action means "hold the neutral posture", not "go limp". This stands in for animals setting muscle tone toward a posture (equilibrium-point control).
+- **Source:** design choice for learnability; Jax2D motors otherwise switch off at a zero action.
+- **In code:** `to_controls` in `e2d_rl/bodies/biped.py` (block 002).
+
+### A-014: Each agent starts life at a random place along the ground
+- **Status:** approved (2026-12-07)
+- **Assumption:** at the start of a lifetime the agent is placed standing at a random position, at least one body length from either wall. There is no natal site or inherited home range.
+- **Source:** simplest choice for M1.
+- **In code:** `reset` in `e2d_rl/envs/foragerworld/world.py` (block 002).
+
+### A-015: The legs are denser than the torso and head (a physics workaround)
+- **Status:** approved
+- **Assumption:** the leg segments and feet have 10× the density of the torso and head, so the legs carry about 75% of the body's mass. This departs from A-012's uniform density, which A-012 allows when the physics requires it.
+- **Why:** Jax2D limits a joint motor's strength by the combined rotational inertia of the two parts it joins, which the lighter part dominates. With uniform density the thin thigh is ~200× lighter in rotation than the torso, so no motor setting can hold the body up, and raising the motor power makes the light segments oscillate (tested in block 002's build: power 1–30, stiffness 2–50, all fall). With legs 5× denser the body stands at motor power 2; with 10× it stands robustly at motor power 1–2. A smaller physics step also worked but only in a narrow band and at 4× the cost (rejected).
+- **Biological cost:** real shorebird legs are not most of the body's mass. Heavy legs lower the centre of mass, which makes standing and walking easier than for a real bird. Revisit if locomotion results depend on it.
+- **Source:** simulation requirement, not biology. Lead chose this option on 2026-12-08.
+- **In code:** `BodyParams.leg_density` and `add_body` in `e2d_rl/bodies/biped.py` (block 002).
