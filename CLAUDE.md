@@ -36,21 +36,35 @@ The manuscript defines what counts as an Eco-Evo-Devo RL environment. The framew
 - **Inherited reward function:** no hand-coded rewards. The reward function is itself grown from the genome and takes observations and actions as inputs.
 - **Grown networks with environmental feedback:** the neural substrate grows during early life, and agent–environment interaction (e.g. learning gradients) can influence growth.
 
-## Current experiment: nest building (niche construction)
+## Two E2D-RL environments (D-007)
 
-This extends the manuscript's ant experiment below and is the active design. The full plan lives outside the repo, so this is the summary.
-- **World:** "NestWorld", side-on 2D physics with gravity, built on Jax2D. An agent forages, then lays an egg. Egg survival (`e2d_rl/envs/egg_model.py`) is a selection signal only, never a reward.
-- **Egg model / env boundary:** the egg model contains no physics. The environment reduces a nest to a few summary numbers (`enclosure` via `enclosure_from_rays`, `cover`, `material_lightness`, `insulation`, plus enclosure before/after for stability), and `egg_survival` maps them to a probability. Parameters live in the `EggModelParams` chex dataclass. Keep it pure JAX so it stays `jit`/`vmap`-able across the population (a test checks this). `incubation_hours` and `dt_hours` set the scan length via Python `int()`, so they must stay static Python floats (never traced or vmapped); likewise `enclosure_after_shake=None` is a Python-level branch.
+Each environment is a model system for its own question in the manuscript, rather than one world that tries to answer them all. Both are used to study prepared learning, and the same learner, developmental program and evolution loop run in both, so results can be compared across them.
+
+- **ForagerWorld** (`e2d_rl/envs/foragerworld`, Jax2D, side-on physics), **built first (M1)**. A shorebird-like biped (A-012) learns to move in order to forage. It adapts the manuscript's "running insects" experiment (below): body-dimension noise is the predictability axis, and selection uses food eaten plus predation risk tied to top speed.
+- **NestWorld** (grid world, pure JAX, M5): nest building and niche construction. Its predictability axis is variation in the environment between lifetimes (climate or predators) with an early cue. A lifetime ends with an egg whose survival (`e2d_rl/envs/egg_model.py`) is a selection signal only, never a reward. Nests that stay in the world could give ecological inheritance.
+
+**Swappable parts (D-008).** The learner and evolution loop see only interfaces:
+- Environment: functional `reset`/`step` with observation and action specs. `step` returns **no reward** (rewards come from the inherited reward network). Per-step logs go in `info`, and `lifetime_outcome` gives what selection reads.
+- Selection: each environment maps lifetime outcomes to reproduction probability.
+- Heritable body traits: an environment-specific pytree that evolution crosses over and mutates.
+- Developmental program: `init` / `grow` / `express`. The GRN is one implementation, and a direct-encoding control lets development be switched off.
+
+**Development (D-001):** a GRN-style recurrent network, not a tNDP. Each neuron cell has a gene-expression vector updated by one shared inherited regulatory matrix. Weights are `g_iᵀ B g_j`. A survival gene masks neurons. Morphogens split cells into actor, critic and reward-function tissues.
+
+**Stack:** JAX throughout. Each agent learns with its own parameters, and the population is a `vmap` axis. Network size varies through masks over a fixed maximum cell count, because JAX needs static shapes.
+
+### ForagerWorld: Jax2D facts (checked)
+- Shapes and joints are preallocated slots with `active` flags.
+- Grasping: add a fixed joint at runtime.
+- Release: set the joint's `active` to false, then recompute `collision_matrix` with `calculate_collision_matrix`.
+- Digging: deactivate static ground blocks.
+- Step cost grows roughly with the square of the number of shape slots, so 100 agents cannot share one world.
+- **Open decision (D-006):** one world per agent versus small groups per world. Decide from `benchmarks/jax2d_scaling.py` run on the GPU workstation. Until then, keep env code agnostic to layout.
+
+### NestWorld: egg model and nest ladder
+- **Egg model / env boundary (D-003):** the egg model contains no physics. The environment reduces a nest to a few summary numbers (`enclosure` via `enclosure_from_rays`, `cover`, `material_lightness`, `insulation`, plus enclosure before/after for stability), and `egg_survival` maps them to a probability. Parameters live in the `EggModelParams` chex dataclass. Keep it pure JAX so it stays `jit`/`vmap`-able across the population (a test checks this). `incubation_hours` and `dt_hours` set the scan length via Python `int()`, so they must stay static Python floats (never traced or vmapped); likewise `enclosure_after_shake=None` is a Python-level branch.
 - **Egg model:** `p_survive = (1 − p_pred)·p_thermal·p_stable`, anchored in the piping plover trade-off. Lighter material keeps the egg cooler but is less cryptic, so the best material is of intermediate lightness. `tests/test_egg_model.py` checks this.
-- **Nest ladder:** L0 site choice → L1 scrape (dig) → L2 pebble rim (push/carry) → L3 sticks → L4 mud → L5 composite. The paper's scope is L0–L2.
-- **Development:** a GRN-style recurrent network, not a tNDP. Each neuron cell has a gene-expression vector updated by one shared inherited regulatory matrix. Weights are `g_iᵀ B g_j`. A survival gene masks neurons. Morphogens split cells into actor, critic and reward-function tissues.
-- **Stack:** JAX throughout. Each agent learns with its own parameters, and the population is a `vmap` axis. Network size varies through masks over a fixed maximum cell count, because JAX needs static shapes.
-- **Jax2D facts (checked):** shapes and joints are preallocated slots with `active` flags.
-  - Grasping: add a fixed joint at runtime.
-  - Release: set the joint's `active` to false, then recompute `collision_matrix` with `calculate_collision_matrix`.
-  - Digging: deactivate static ground blocks.
-  - Step cost grows roughly with the square of the number of shape slots, so 100 agents cannot share one world.
-- **Open decision:** one world per agent versus small groups per world. Decide from `benchmarks/jax2d_scaling.py` run on the GPU workstation. Until then, keep env code agnostic to layout.
+- **Nest ladder:** L0 site choice → L1 scrape (dig) → L2 pebble rim (push/carry) → L3 sticks → L4 mud → L5 composite. The paper's scope is L0–L2, built on the grid.
 
 ## Original manuscript experiment ("running insects")
 
@@ -83,4 +97,4 @@ Jax2D imports `chex` without declaring it as a dependency, so `pyproject.toml` l
 
 ## Current state
 
-Project status and the next blocks live in `docs/dev/ROADMAP.md`; keep that file, not this one, up to date. Planned layout: `e2d_rl/{envs/nestworld, bodies, development/grn.py, learners/pop_ppo.py, evolution, analysis, experiments}`.
+Project status and the next blocks live in `docs/dev/ROADMAP.md`; keep that file, not this one, up to date. Planned layout: `e2d_rl/{envs/foragerworld, envs/nestworld, bodies, development/grn.py, learners/pop_ppo.py, evolution, analysis, experiments}`.

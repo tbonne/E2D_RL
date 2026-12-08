@@ -59,25 +59,26 @@ Status values: `proposed` · `approved` · `rejected` · `superseded`
 - **Assumption:** scrapes and pebble rims have no structure that can collapse, so `p_stable = 1`.
 - **In code:** `stability_survival`.
 
-### A-008: A temporary hand-coded reward is acceptable for the M1 learnability check
-- **Status:** approved
-- **Assumption:** checking that NestWorld is learnable with a hand-coded reward doesn't conflict with the "inherited reward function" design rule. The reward is used only in M1 testing, kept in a separate module, and never used in evolution runs.
-- **In code:** block 008 (not yet built).
+### A-008: Temporary hand-coded rewards are acceptable for learnability checks
+- **Status:** approved (restated by the lead, 2026-12-08)
+- **Assumption:** checking that a world is learnable with a hand-coded reward doesn't conflict with the "inherited reward function" design rule. Such rewards are used only to test a world before evolution, kept in a separate, clearly marked module, and never used in evolution runs. This covers the forward-distance reward for the locomotion check (block 010) and the food reward for the foraging check (block 008).
+- **Restated 2026-12-08:** originally written for "NestWorld" and block 008 only. The lead restated it for any world (D-007) and confirmed it covers block 010.
+- **In code:** blocks 010 and 008 (not yet built).
 
 ### A-009: The world is a flat, bounded strip of ground under Earth gravity
 - **Status:** approved (2026-12-07)
 - **Assumption:** the side-on world is a flat strip of ground of fixed width, bounded by side walls (walls accepted by the lead), with gravity of 9.81 units/s² downward. One world unit is meant to be about one agent body length (to be fixed in block 002). The world is wide enough (default 30 units) that food near the nest runs out and the agent must travel to forage (see A-011).
 - **Source:** design choice for M1, following the lead's guidance that the agent must leave the nest area to find food. Not based on data about real foraging ranges.
-- **In code:** `NestWorldConfig` and `reset` in `e2d_rl/envs/nestworld/world.py` (block 001, not yet built).
+- **In code:** `ForagerWorldConfig` and `reset` in `e2d_rl/envs/foragerworld/world.py` (block 001, not yet built).
 
 ### A-010: Agents make decisions at a fixed rate of 15 per simulated second
 - **Status:** approved (2026-12-07)
 - **Assumption:** each env step runs 4 physics steps of 1/60 s, so the agent chooses a new action 15 times per simulated second and holds it in between.
 - **Source:** a common control rate in RL physics tasks. Not based on data about animal motor control.
-- **In code:** `NestWorldConfig.physics_substeps` and `step` (block 001, not yet built).
+- **In code:** `ForagerWorldConfig.physics_substeps` and `step` (block 001, not yet built).
 
 ### A-011: Food is easy to find, but depletes around the nest
 - **Status:** approved (2026-12-07)
-- **Assumption:** food is relatively easy to find. Feeding depletes it locally, so once the food near the nest is gone, getting more means travelling away from the nest. Foraging and nest building therefore compete for the agent's time and position. During M1 testing, eating food is rewarded by the temporary hand-coded reward (A-008).
+- **Assumption:** For environments where a nest is built, food is relatively easy to find. Feeding depletes it locally, so once the food near the nest is gone, getting more means travelling away from the nest. Foraging and nest building therefore compete for the agent's time and position. During M1 testing, eating food is rewarded by the temporary hand-coded reward (A-008).
 - **Source:** the lead's guidance (2026-12-07). The depletion rate and whether food regrows within a lifetime are still open, for block 007.
 - **In code:** world width in block 001; food placement and depletion in block 007 (not yet built).

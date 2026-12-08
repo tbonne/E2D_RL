@@ -1,4 +1,4 @@
-"""Tests for the NestWorld scaffold (block 001)."""
+"""Tests for the ForagerWorld scaffold (block 001)."""
 from functools import partial
 
 import jax
@@ -6,18 +6,18 @@ import jax.numpy as jnp
 import pytest
 from jax2d.scene import add_circle_to_scene
 
-from e2d_rl.envs.nestworld import (
+from e2d_rl.envs.foragerworld import (
     GROUND_SLOT,
     LEFT_WALL_SLOT,
     NUM_WORLD_POLYGONS,
     RIGHT_WALL_SLOT,
-    NestWorldConfig,
+    ForagerWorldConfig,
     make_engine,
     reset,
     step,
 )
 
-CONFIG = NestWorldConfig(max_steps=50)
+CONFIG = ForagerWorldConfig(max_steps=50)
 RADIUS = 0.5
 
 

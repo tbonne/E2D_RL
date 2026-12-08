@@ -1,6 +1,6 @@
-"""NestWorld scaffold: a side-on Jax2D world with gravity, flat ground and side walls.
+"""ForagerWorld scaffold: a side-on Jax2D world with gravity, flat ground and side walls.
 
-This is the base every later NestWorld block builds on (block 001). It holds no agent,
+This is the base every later ForagerWorld block builds on (block 001). It holds no agent,
 food, observations or reward yet; it only defines the world state and how to advance it.
 
 Design rules this module keeps (see CLAUDE.md and docs/dev/blocks/001-world-scaffold.md):
@@ -37,7 +37,7 @@ WALL_THICKNESS = 1.0
 
 
 @dataclass(frozen=True)
-class NestWorldConfig:
+class ForagerWorldConfig:
     """Static settings of one world. Frozen and hashable, so it can be a static `jit` argument."""
 
     # Slot counts: fixed array sizes, because Jax2D (and JAX) need static shapes.
@@ -74,24 +74,24 @@ class NestWorldConfig:
 
 
 @struct.dataclass
-class NestWorldState:
+class ForagerWorldState:
     sim: SimState  # the Jax2D physics state
     t: jnp.ndarray  # int32 scalar: env steps taken this lifetime
     key: jnp.ndarray  # PRNG key, kept for later blocks that randomise the world
 
 
-def make_engine(config: NestWorldConfig) -> PhysicsEngine:
+def make_engine(config: ForagerWorldConfig) -> PhysicsEngine:
     """Build the Jax2D engine once, outside `jit` (it precomputes collision-pair tables)."""
     assert config.num_polygons >= NUM_WORLD_POLYGONS, "need slots for ground and two walls"
     return PhysicsEngine(config.static_sim_params())
 
 
-def observe(state: NestWorldState, config: NestWorldConfig) -> jnp.ndarray:
+def observe(state: ForagerWorldState, config: ForagerWorldConfig) -> jnp.ndarray:
     """What the agent senses. Placeholder until block 005, which chooses the senses."""
     return jnp.zeros((0,), dtype=jnp.float32)
 
 
-def reset(key: jnp.ndarray, config: NestWorldConfig) -> tuple[NestWorldState, jnp.ndarray]:
+def reset(key: jnp.ndarray, config: ForagerWorldConfig) -> tuple[ForagerWorldState, jnp.ndarray]:
     """An empty world: ground and two walls, every other slot inactive."""
     static = config.static_sim_params()
     # Start from Jax2D's empty scene for correctly sized slots, but build our own floor and
@@ -112,13 +112,13 @@ def reset(key: jnp.ndarray, config: NestWorldConfig) -> tuple[NestWorldState, jn
     for centre, size in pieces:
         sim, _ = add_rectangle_to_scene(sim, static, jnp.array(centre), jnp.array(size), fixated=True)
 
-    state = NestWorldState(sim=sim, t=jnp.int32(0), key=key)
+    state = ForagerWorldState(sim=sim, t=jnp.int32(0), key=key)
     return state, observe(state, config)
 
 
 def step(
-    state: NestWorldState, action: jnp.ndarray, engine: PhysicsEngine, config: NestWorldConfig
-) -> tuple[NestWorldState, jnp.ndarray, jnp.ndarray, dict]:
+    state: ForagerWorldState, action: jnp.ndarray, engine: PhysicsEngine, config: ForagerWorldConfig
+) -> tuple[ForagerWorldState, jnp.ndarray, jnp.ndarray, dict]:
     """Advance one env step. Returns (state, obs, done, info) and deliberately no reward.
 
     `action` is the raw Jax2D control vector, shape (num_joints + num_thrusters,). It is held

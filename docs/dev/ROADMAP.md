@@ -2,39 +2,67 @@
 
 Status values: `todo` → `planned` (brief approved) → `built` (code + walkthrough done) → `accepted` (reviewed and committed).
 
-Blocks under a milestone are **drafts** until planned: reorder, split, merge or delete them freely.
+Blocks under a milestone are **drafts** until planned: reorder, split, merge or delete them freely. Block numbers are kept when a block moves, so references stay valid.
+
+E2D_RL has two environments, each a model system for its own question (D-007), behind shared interfaces (D-008):
+- **ForagerWorld** (Jax2D, side-on physics): learning to move in order to forage, with body-dimension noise as the predictability axis. This is the manuscript's "running insects" experiment. **Built first.**
+- **NestWorld** (grid world, pure JAX): nest building and niche construction, with variation in the environment between lifetimes as the predictability axis. Built after the evolution loop runs on ForagerWorld.
 
 ## M0: Foundations (done before the block process)
 
 | # | Block | Status | Notes |
 |---|---|---|---|
-| 000 | Egg-survival model | accepted | Walkthrough written after the fact: `blocks/000-egg-model.md` |
+| 000 | Egg-survival model | accepted | Walkthrough written after the fact: `blocks/000-egg-model.md`. Used by NestWorld (M5) |
 | — | Jax2D scaling benchmark | accepted | `benchmarks/jax2d_scaling.py`; feeds decision D-006 |
 
-## M1: NestWorld L0–L2 with a learnability check
+## M1: ForagerWorld with a learnability check
 
-Goal: a single-agent side-on world where an agent can choose a site (L0), dig a scrape (L1) and move pebbles into a rim (L2). The milestone ends with a check that the world is learnable, using a **temporary** hand-coded reward that is removed afterwards (see A-008).
+Goal: a single-agent side-on world where a shorebird-like biped learns to move and forage within one lifetime. The milestone ends with a check that the world is learnable, using **temporary** hand-coded rewards that are removed afterwards (A-008).
 
 | # | Block (draft) | Status | Notes |
 |---|---|---|---|
-| 001 | World scaffold: Jax2D scene with gravity, ground and env `reset`/`step` | accepted | Must not assume a world layout (D-006 is open) |
-| 009 | Renderer: draw a NestWorld state, and save a run of states as a video (GIF) | accepted | Build next, before 002 (numbered 009 so references to later blocks stay valid). A review tool, not part of the env: reads `NestWorldState`, never changes it, and isn't used in training. Pure JAX isn't needed. Adds a plotting dependency (Pillow or matplotlib) to the `dev` extras only. From then on, each block's walkthrough includes a short video (see `README.md`). Prototype: the one-off GIF for block 001 |
-| 002 | Agent body and action space | todo | Body shape is a biological choice, so it needs an assumption entry |
-| 003 | Diggable ground (L1): ground made of static blocks that digging deactivates | todo | Jax2D fact: deactivating static blocks. The world is ~30 body lengths wide (A-009), so use fine blocks only where digging can happen; keep the rest a few large polygons (cost grows with the square of the slot count) |
-| 004 | Pebbles, push and carry (L2): grasp by adding a fixed joint, release by deactivating it | todo | Recompute `collision_matrix` on release |
-| 005 | Observations: what the agent senses | todo | Sensory channels are a biological choice |
-| 006 | Nest summary: enclosure rays, cover, material lightness, insulation from world state | todo | Feeds `egg_survival` (block 000) |
-| 007 | Foraging and egg laying: lifetime episode ends with an egg, which is scored by `egg_survival` | todo | Egg survival is selection only, never a reward. Food depletes near the nest, forcing travel (A-011); `food_eaten` goes in `info`. Food may be cheaper as non-physics items (positions plus an eaten mask) than as Jax2D slots. Likely needs splitting into foraging and egg laying |
-| 008 | Temporary reward and learnability check: a simple learner improves within a lifetime | todo | Hand-coded reward lives in a clearly marked, removable module |
+| 001 | World scaffold: Jax2D scene with gravity, ground and env `reset`/`step` | accepted | Built as `NestWorld`; renamed in 011. Must not assume a world layout (D-006 is open) |
+| 009 | Renderer: draw a world state, and save a run of states as a video (GIF) | accepted | A review tool, not part of the env: reads the state, never changes it, and isn't used in training. Each block's walkthrough includes a short video (see `README.md`) |
+| 011 | Rename `NestWorld` → `ForagerWorld` (package `e2d_rl/envs/foragerworld`, classes, tests, docs) | accepted (2026-12-08) | Mechanical rename, no behaviour change (D-007). Its own commit, before 002 is committed, so 002's commit holds only the body. Approved assumptions that name `nestworld` paths get their "In code" line updated |
+| 002 | Agent body and action space | planned | Body shape is a biological choice, so it needs an assumption entry. Future considerations should think about 1) how prepared learning can be how the body evolves, and 2) how neural networks are connecting inputs to rl algorithms. I.e., there can be fixed networks that process raw signals from the body. Both 1 and 2 are optional and are likely only going to be include much later in the project, if at all. |
+| 010 | Locomotion learnability check: a simple learner makes the 002 body move forward within one lifetime's step budget | todo | Build right after 002, so a body that is hard to learn is caught early. Needs a temporary hand-coded reward (e.g. forward distance), kept in a removable module like block 008's (A-008, restated 2026-12-08 to cover this block). If learning is too hard, consider rhythm generators (see Later) |
+| 005 | Observations: what the agent senses | todo | Sensory channels are a biological choice. The manuscript uses vision, proprioception and the previous action; `joint_angles` from 002 is a start |
+| 007 | Foraging: food items, eating, local depletion; `food_eaten` per step in `info` | todo | Food may be cheaper as non-physics items (positions plus an eaten mask) than as Jax2D slots. A-011 was written for nest building ("food near the nest runs out"); the lead should restate it for ForagerWorld. Egg laying moves to NestWorld (M5) |
+| 012 | Speed-based predation: at random times in a lifetime, predation risk depends on the top speed reached so far | todo | From the manuscript's ant experiment. A selection signal only, never a reward. New assumption needed (risk relative to the rest of the generation needs the population, so this block may only log top speed and leave the risk to M4) |
+| 008 | Temporary reward and foraging learnability check: a simple learner improves its food intake within a lifetime | todo | Hand-coded reward lives in a clearly marked, removable module (A-008) |
 
-## M2: Throughput benchmark
+## M2: Shared environment interface and throughput
 
-Coarse for now. Measure full NestWorld steps per second with a population, on the GPU workstation, for one world per agent versus small groups per world. This resolves D-006.
+- **Environment interface (D-008):** functional `reset`/`step`, observation and action specs, no reward from `step`, per-step logs in `info`, and `lifetime_outcome` for selection. Fitted to ForagerWorld, written so a grid environment can implement it.
+- **Throughput benchmark:** full ForagerWorld steps per second with a population, on the GPU workstation, for one world per agent versus small groups per world. This resolves D-006.
 
-## M3: GRN development
+## M3: Development
 
-Coarse for now. GRN-style growth of the actor, critic and reward networks from a genome (see D-001). It gets broken into blocks once M1 is done.
+Coarse for now; broken into blocks once M2 is done.
+- **Developmental program interface (D-008):** `init`, `grow` (early-life growth with learning feedback) and `express`, which returns actor, critic and reward-network parameters for any observation and action spec.
+- **Direct-encoding control:** genome = network weights, no development. Lets development be switched off.
+- **GRN development (D-001):** gene-expression vectors, a shared inherited regulatory matrix, weights `g_iᵀ B g_j`, a survival gene, and morphogens for actor, critic and reward tissues.
+
+## M4: Learner, evolution loop and the running-insects experiment
+
+Coarse for now.
+- Population PPO (`learners/pop_ppo.py`): each agent learns with its own parameters; the population is a `vmap` axis.
+- Evolution loop: selection from lifetime outcomes, per-gene crossover and mutation of the genome, crossover and noise for body traits. Darwinian only.
+- The manuscript's sweep over body-noise magnitude, with per-step logging of food and distance in each lifetime, and probes of value and reward functions on the best agents.
+
+## M5: NestWorld (grid world, pure JAX)
+
+Coarse for now; planned after M4 runs on ForagerWorld. Implements the M2 interface and reuses M3 and M4 unchanged.
+- Grid world scaffold and an agent with heritable continuous body traits (for example speed, motor slip, sight range, carrying capacity); small trait changes must give small changes in behaviour. Each trait is a biological assumption.
+- 003: diggable ground (L1, scrape) as grid cells.
+- 004: pebbles, pushing and carrying (L2, rim).
+- 006: nest summary: enclosure rays, cover, material lightness, insulation, read from the grid. Feeds `egg_survival` (block 000).
+- Egg laying: the lifetime ends with an egg scored by `egg_survival`, a selection signal only, never a reward.
+- Variation in the environment between lifetimes (climate or predator regime) with an early cue, for the plasticity and canalization questions. Needs assumptions.
+- Optional: nests that stay in the world for the next generation (ecological inheritance, niche construction).
 
 ## Later
 
-Population PPO (`learners/pop_ppo.py`), evolution loop, analysis, experiments.
+- **Rhythm generators (CPGs):** a fixed oscillator network whose frequency and amplitude the agent adjusts, making walking easier to learn. A later objective, tied to prepared learning and fixed networks between the body and the learner (see the block 002 roadmap note). Pull forward if block 010 shows walking is too hard to learn.
+- **Body traits grown by the developmental program** rather than inherited directly, so body and behaviour can change together (the manuscript's plasticity-led evolution question).
+- Analysis tools, experiment configs.

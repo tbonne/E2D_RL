@@ -1,5 +1,8 @@
 # Block 001: World scaffold
 
+> **Renamed in block 011:** NestWorld is now ForagerWorld (`e2d_rl/envs/foragerworld`).
+
+
 **Status:** accepted (2026-12-07; brief approved 2026-12-07)
 **Files:** `e2d_rl/envs/nestworld/__init__.py`, `e2d_rl/envs/nestworld/world.py`, `tests/test_nestworld_world.py`
 **Decisions:** D-002, D-006 (open; this block must stay layout-agnostic) · **Assumptions:** A-008, A-009, A-010, A-011 (A-009 to A-011 new, approved 2026-12-07)

@@ -1,13 +1,13 @@
-"""Draw NestWorld states and save runs as GIF videos, for reviewing blocks by eye (block 009).
+"""Draw ForagerWorld states and save runs as GIF videos, for reviewing blocks by eye (block 009).
 
-This is a review tool only. It reads a `NestWorldState` and never changes it, and it is
+This is a review tool only. It reads a `ForagerWorldState` and never changes it, and it is
 never called inside training or evolution, so it cannot affect learning or selection.
 It draws ONE world; to look at a population, pick one individual from the vmapped batch.
 
 Drawing happens in NumPy + Pillow outside JAX: speed doesn't matter here, and a JAX
 rasteriser would be far more code.
 
-Demo: `python -m e2d_rl.envs.nestworld.render videos/demo.gif`. Videos go in `videos/`,
+Demo: `python -m e2d_rl.envs.foragerworld.render videos/demo.gif`. Videos go in `videos/`,
 which git ignores.
 """
 import sys
@@ -18,7 +18,7 @@ import jax.numpy as jnp
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .world import NUM_WORLD_POLYGONS, WALL_THICKNESS, NestWorldConfig, NestWorldState
+from .world import NUM_WORLD_POLYGONS, WALL_THICKNESS, ForagerWorldConfig, ForagerWorldState
 
 BACKGROUND = (238, 244, 250)
 GRID = (214, 224, 234)
@@ -36,7 +36,7 @@ def shape_colour(global_index: int) -> tuple:
     return SOIL if global_index < NUM_WORLD_POLYGONS else PALETTE[global_index % len(PALETTE)]
 
 
-def steps_per_second(config: NestWorldConfig) -> float:
+def steps_per_second(config: ForagerWorldConfig) -> float:
     """Env steps per simulated second, read from the physics so video timing can't drift (A-010)."""
     return 1.0 / (config.sim_params().dt * config.physics_substeps)
 
@@ -47,7 +47,7 @@ def _rotate(points: np.ndarray, angle: float) -> np.ndarray:
 
 
 def render_frame(
-    state: NestWorldState, config: NestWorldConfig, view_height: float = 12.0, scale: int = 30
+    state: ForagerWorldState, config: ForagerWorldConfig, view_height: float = 12.0, scale: int = 30
 ) -> np.ndarray:
     """One world as an RGB uint8 image of shape (H, W, 3). `scale` is pixels per body length."""
     s = jax.device_get(state)  # one transfer to host; everything below is NumPy
@@ -99,7 +99,7 @@ def unstack(trajectory) -> list:
     return [jax.tree.map(lambda x: x[i], trajectory) for i in range(len(trajectory.t))]
 
 
-def save_gif(states, config: NestWorldConfig, path, **frame_kwargs) -> Path:
+def save_gif(states, config: ForagerWorldConfig, path, **frame_kwargs) -> Path:
     """Write a looping GIF with one frame per env step, at (close to) real simulated speed.
 
     At 15 steps/s each frame should last 67 ms; GIF can only store 70 ms, so the video runs
@@ -121,7 +121,7 @@ def _demo(path: str, n_steps: int = 120) -> Path:
 
     from .world import make_engine, reset, step
 
-    config = NestWorldConfig()
+    config = ForagerWorldConfig()
     static, engine = config.static_sim_params(), make_engine(config)
     state, _ = reset(jax.random.PRNGKey(0), config)
     sim = state.sim

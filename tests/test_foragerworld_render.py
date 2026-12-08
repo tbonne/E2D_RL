@@ -1,4 +1,4 @@
-"""Tests for the NestWorld renderer (block 009)."""
+"""Tests for the ForagerWorld renderer (block 009)."""
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -6,8 +6,8 @@ import pytest
 from jax2d.scene import add_circle_to_scene
 from PIL import Image
 
-from e2d_rl.envs.nestworld import NestWorldConfig, make_engine, reset, step
-from e2d_rl.envs.nestworld.render import (
+from e2d_rl.envs.foragerworld import ForagerWorldConfig, make_engine, reset, step
+from e2d_rl.envs.foragerworld.render import (
     BACKGROUND,
     PALETTE,
     SOIL,
@@ -17,9 +17,9 @@ from e2d_rl.envs.nestworld.render import (
     steps_per_second,
     unstack,
 )
-from e2d_rl.envs.nestworld.world import WALL_THICKNESS
+from e2d_rl.envs.foragerworld.world import WALL_THICKNESS
 
-CONFIG = NestWorldConfig()
+CONFIG = ForagerWorldConfig()
 VIEW_HEIGHT, SCALE = 12.0, 30
 
 

@@ -1,5 +1,8 @@
 # Block 009: Renderer
 
+> **Renamed in block 011:** NestWorld is now ForagerWorld (`e2d_rl/envs/foragerworld`).
+
+
 **Status:** accepted (2026-12-07; brief approved 2026-12-07)
 **Files:** `e2d_rl/envs/nestworld/render.py`, `tests/test_nestworld_render.py`, `pyproject.toml` (new `viz` extra), `.gitignore` (videos)
 **Decisions:** none new (D-006 open: the renderer draws one world) · **Assumptions:** none new
