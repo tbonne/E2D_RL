@@ -109,3 +109,15 @@ Status values: `proposed` · `approved` · `rejected` · `superseded`
 - **Biological cost:** real shorebird legs are not most of the body's mass. Heavy legs lower the centre of mass, which makes standing and walking easier than for a real bird. Revisit if locomotion results depend on it.
 - **Source:** simulation requirement, not biology. Lead chose this option on 2026-12-08.
 - **In code:** `BodyParams.leg_density` and `add_body` in `e2d_rl/bodies/biped.py` (block 002).
+
+### A-016: Temporary senses for learnability checks
+- **Status:** approved (lead, 2026-12-08)
+- **Assumption:** for learnability checks only, the bird senses its joint angles and joint angular velocities (proprioception), the tilt and turning rate of its torso (vestibular sense), its own velocity (stands in for vestibular and optic-flow self-motion cues), the height of its torso above the ground, and its own previous action (efference copy; the manuscript also feeds the previous action to the policy). It has no vision and doesn't know its position in the world. Block 005 chooses the real senses and replaces this.
+- **Source:** design choice to make the check test the body and learner, not a sensory bottleneck. Not based on data about plover senses.
+- **In code:** `proprioception` in `e2d_rl/learnability/locomotion.py` (block 010).
+
+### A-017: Episodes inside a lifetime for learnability checks
+- **Status:** approved (lead, 2026-12-08)
+- **Assumption:** for learnability checks only, the lifetime is split into episodes: the bird is put back at a random place (A-014) every 1000 steps (≈ 67 s) and whenever it comes within 2 body lengths of a wall. It is not put back when it falls, so getting up is part of what it must learn. Real ForagerWorld lifetimes will have no resets.
+- **Source:** harness choice, because a walking bird reaches a wall of the 30-unit world (A-009) within about a minute.
+- **In code:** `task_step` in `e2d_rl/learnability/locomotion.py` (block 010).
