@@ -121,3 +121,15 @@ Status values: `proposed` · `approved` · `rejected` · `superseded`
 - **Assumption:** for learnability checks only, the lifetime is split into episodes: the bird is put back at a random place (A-014) every 1000 steps (≈ 67 s) and whenever it comes within 2 body lengths of a wall. It is not put back when it falls, so getting up is part of what it must learn. Real ForagerWorld lifetimes will have no resets.
 - **Source:** harness choice, because a walking bird reaches a wall of the 30-unit world (A-009) within about a minute.
 - **In code:** `task_step` in `e2d_rl/learnability/locomotion.py` (block 010).
+
+### A-018: The agent learns in periodic batches from its own recent experience only
+- **Status:** approved (lead, 2026-12-11)
+- **Assumption:** the agent acts for a fixed stretch (default 2048 steps, ≈ 2.3 simulated minutes at 15 Hz, A-010), then updates its policy and value estimates from that batch several times, and then forgets the batch (on-policy PPO). Experience is never shared between agents and is not replayed later. This stands in for animals consolidating recent experience; the batch length is a learner setting, not a measured biological time scale.
+- **Source:** the manuscript's choice of PPO as the learner. Not based on data about animal learning schedules.
+- **In code:** `PPOConfig.rollout_steps` and `train` in `e2d_rl/learners/ppo.py` (block 014, not yet built).
+
+### A-019: Senses adapt to their own running average and spread over the lifetime
+- **Status:** approved (lead, 2026-12-11)
+- **Assumption:** each agent rescales each sense by the running mean and standard deviation of what it has sensed so far in its own life (sensory adaptation). The statistics are not inherited or shared; a newborn starts with no adaptation.
+- **Source:** observation normalisation, which locomotion RL rarely works without, read as sensory adaptation. Not fitted to data.
+- **In code:** `normalise` and `update_stats` in `e2d_rl/learners/ppo.py` (block 014, not yet built).
