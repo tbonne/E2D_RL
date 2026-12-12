@@ -69,6 +69,7 @@ def test_proprioception_shape_and_contents(start):
     np.testing.assert_allclose(shifted, obs, atol=1e-5)  # no position leak
 
 
+@pytest.mark.slow
 def test_standing_bird_observation_is_near_rest(engine, start):
     final, _ = run_steps(engine, start, jnp.zeros((45, NUM_ACTIONS)))
     obs = loco.proprioception(final.world, final.prev_action)
@@ -77,12 +78,14 @@ def test_standing_bird_observation_is_near_rest(engine, start):
     assert float(obs[14]) == pytest.approx(STANDING_HEIGHT, abs=0.1)
 
 
+@pytest.mark.slow
 def test_env_step_stays_reward_free(engine, start):
     out = step(start.world, jnp.zeros(NUM_ACTIONS), engine, CONFIG)
     assert len(out) == 4  # (state, obs, done, info): no reward
     assert not any("reward" in k for k in out[3])
 
 
+@pytest.mark.slow
 def test_episode_resets_after_episode_steps(engine, start):
     cfg = loco.LocomotionConfig(episode_steps=20)
     _, logs = run_steps(engine, start, jnp.zeros((60, NUM_ACTIONS)), cfg)
@@ -99,6 +102,7 @@ def test_episode_resets_after_episode_steps(engine, start):
     assert len(np.unique(np.round(starts, 4))) == 3
 
 
+@pytest.mark.slow
 def test_episode_resets_near_a_wall(engine, start):
     x = float(start.world.sim.polygon.position[L.torso, 0])
     near_wall = shift_body(start, CONFIG.world_width - 1.5 - x)
@@ -108,6 +112,7 @@ def test_episode_resets_near_a_wall(engine, start):
     assert 2.0 < new_x < CONFIG.world_width - 2.0 and int(final.episode_t) == 0
 
 
+@pytest.mark.slow
 def test_fall_is_logged_but_does_not_reset(engine, start):
     actions = jax.random.uniform(jax.random.PRNGKey(3), (300, NUM_ACTIONS), minval=-1.0, maxval=1.0)
     _, logs = run_steps(engine, start, actions)
@@ -117,6 +122,7 @@ def test_fall_is_logged_but_does_not_reset(engine, start):
     assert not np.asarray(logs["done"]).any()  # ... but only the episode clock or a wall resets
 
 
+@pytest.mark.slow
 def test_baselines_run_and_do_not_walk(engine):
     for name, policy in [("zero", loco.zero_policy), ("random", loco.random_policy)]:
         logs = jax.jit(lambda k: loco.run_lifetime(policy, k, 300, engine, CONFIG))(jax.random.PRNGKey(4))
@@ -130,6 +136,7 @@ def test_baselines_run_and_do_not_walk(engine):
             assert abs(speed) < 0.2  # below the "learnable" bar set for block 015
 
 
+@pytest.mark.slow
 def test_task_works_under_jit_and_vmap(engine):
     keys = jax.random.split(jax.random.PRNGKey(5), 4)
     states, obs = jax.vmap(lambda k: loco.task_reset(k, CONFIG))(keys)

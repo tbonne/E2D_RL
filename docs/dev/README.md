@@ -26,3 +26,4 @@ At any point: `/decision <what was decided>` records a decision in `DECISIONS.md
 - No code is written for a block until its brief is approved.
 - A block never grows beyond its brief. Extra work found along the way goes into `ROADMAP.md` as a new block.
 - Nothing is committed without the project lead's say-so, given by typing `/block-commit`. Each milestone gets its own branch (`m1-nestworld`, `m2-...`), each block gets one commit, and nothing is committed straight to `main`.
+- A test that takes more than 10 s on the workstation (counting fixture setup that only it uses) gets `@pytest.mark.slow`, so `pytest -m "not slow"` stays a quick check. `/block-build` and `/block-commit` always run the full suite.

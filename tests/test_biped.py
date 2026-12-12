@@ -65,6 +65,7 @@ def test_body_spawns_standing_on_ground(start):
         assert float(foot_bottom) == pytest.approx(0.0, abs=1e-4)
 
 
+@pytest.mark.slow
 def test_feet_are_fixed_to_shanks(engine, start):
     joint = start.sim.joint
     for j in L.ankle_joints:
@@ -84,6 +85,7 @@ def test_body_parts_do_not_collide_with_each_other(start):
         assert m[a, GROUND_SLOT] and m[GROUND_SLOT, a]
 
 
+@pytest.mark.slow
 def test_zero_action_holds_a_standing_posture(engine, start):
     final, _ = rollout(engine, start, hold(jnp.zeros(NUM_ACTIONS), 45))  # 3 simulated seconds
     torso_y = float(final.sim.polygon.position[L.torso, 1])
@@ -93,6 +95,7 @@ def test_zero_action_holds_a_standing_posture(engine, start):
     assert abs(torso_rot) < 0.15  # roughly upright
 
 
+@pytest.mark.slow
 def test_each_action_moves_its_own_joint(engine, start):
     # Gravity off: without weight on the feet, ground friction doesn't hold the legs still, so
     # each joint's response to its own action is seen on its own (A-013's controller only).
@@ -103,6 +106,7 @@ def test_each_action_moves_its_own_joint(engine, start):
             assert float(angles[-1, j]) == pytest.approx(float(limit), abs=0.1), (biped.JOINT_NAMES[j], sign)
 
 
+@pytest.mark.slow
 def test_actions_are_clipped_and_joint_limits_hold(engine, start):
     big, _ = rollout(engine, start, hold(jnp.full(NUM_ACTIONS, 10.0), 10))
     one, _ = rollout(engine, start, hold(jnp.ones(NUM_ACTIONS), 10))
@@ -117,6 +121,7 @@ def test_actions_are_clipped_and_joint_limits_hold(engine, start):
     assert float((overshoot > 0.05).mean()) < 0.05
 
 
+@pytest.mark.slow
 def test_random_actions_stay_physical(engine, start):
     final, _ = rollout(engine, start, random_actions(jax.random.PRNGKey(4), 300))
     poly = final.sim.polygon
@@ -137,6 +142,7 @@ def test_spawn_position_depends_on_key_and_avoids_walls():
     assert float(again.sim.polygon.position[L.torso, 0]) == pytest.approx(float(x[0]))
 
 
+@pytest.mark.slow
 def test_body_params_vmap_over_different_bodies(engine):
     n = 4
     params = BodyParams(

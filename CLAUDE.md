@@ -89,6 +89,7 @@ Test cases should be added to ensure that the code functions as intended
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"   # setup (Python 3.11)
 .venv/bin/python -m pytest                                    # all tests
+.venv/bin/python -m pytest -m "not slow"                      # quick check (~1 min); the full suite is still the gate
 .venv/bin/python -m pytest tests/test_egg_model.py::test_plover_tradeoff_gives_intermediate_best_lightness  # one test
 .venv/bin/python benchmarks/jax2d_scaling.py                  # physics speed vs scene size
 ```

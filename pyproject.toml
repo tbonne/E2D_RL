@@ -24,3 +24,9 @@ include = ["e2d_rl*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Tests that compile a multi-step Jax2D rollout take 15 s to 3 min each, mostly JAX compile
+# time (block 013). `pytest -m "not slow"` is the quick check; plain `pytest` runs everything
+# and is still the gate for /block-build and /block-commit.
+markers = ["slow: compiles a multi-step Jax2D rollout (>10 s); skip with -m \"not slow\""]
+# A misspelt marker (e.g. @pytest.mark.slwo) is an error, not a test that stays in the quick run.
+addopts = "--strict-markers"

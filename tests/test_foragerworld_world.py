@@ -66,6 +66,7 @@ def test_reset_has_static_ground_and_walls_and_only_the_body():
     assert obs.shape == (0,)
 
 
+@pytest.mark.slow
 def test_dropped_object_falls_and_rests_on_ground(world):
     jstep, action = world
     state, _ = reset(KEY, CONFIG)
@@ -119,6 +120,7 @@ def test_world_is_wider_than_jax2d_default_clip(world):
     assert float(state.sim.circle.position[BALL, 0]) == pytest.approx(29.0, abs=0.05)
 
 
+@pytest.mark.slow
 def test_reset_and_step_work_under_jit_and_vmap():
     engine = make_engine(CONFIG)
     keys = jax.random.split(jax.random.PRNGKey(1), 8)

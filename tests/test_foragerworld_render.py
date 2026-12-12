@@ -98,6 +98,7 @@ def rollout(empty_world):
     return trajectory
 
 
+@pytest.mark.slow
 def test_unstack_splits_a_scan_rollout(rollout):
     states = unstack(rollout)
     assert len(states) == 5
