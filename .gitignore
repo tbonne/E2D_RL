@@ -228,3 +228,6 @@ documents/
 # Review videos made by the renderer (block 009) stay out of git
 videos/
 *.gif
+
+# Run outputs (logs, plots, videos) from experiments and checks stay out of git (block 015)
+runs/
